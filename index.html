@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Game Mewarnai - All-in-One</title>
+    <style>
+        /* --- BAGIAN CSS --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f8f9fa;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        canvas {
+            border: 3px solid #eee;
+            background-color: white;
+            cursor: url('https://cdn-icons-png.flaticon.com/32/1033/1033941.png'), auto;
+            border-radius: 8px;
+            touch-action: none; /* Penting untuk mobile agar tidak scroll saat mewarnai */
+        }
+
+        .controls {
+            margin-bottom: 20px;
+        }
+
+        .button-group {
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 25px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        .btn-clear {
+            background: #dc3545;
+        }
+
+        .color-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            padding: 10px;
+            background: #f1f3f5;
+            border-radius: 50px;
+        }
+
+        .swatch {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .swatch.active {
+            transform: scale(1.2);
+            border-color: #333;
+        }
+
+        .custom-picker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        input[type="color"] {
+            border: none;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            background: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>🎨 Studio Gambar</h1>
+        
+        <div class="controls">
+            <div class="button-group">
+                <button onclick="loadImage('https://cdn-icons-png.flaticon.com/512/3069/3069172.png')">🍎 Apel</button>
+                <button onclick="loadImage('https://cdn-icons-png.flaticon.com/512/2906/2906214.png')">⭐ Bintang</button>
+                <button onclick="loadImage('https://cdn-icons-png.flaticon.com/512/115/115804.png')">🚗 Mobil</button>
+                <button class="btn-clear" onclick="clearCanvas()">🗑️ Hapus</button>
+            </div>
+
+            <div class="color-section">
+                <div class="swatch" style="background: #ff4d4d;" onclick="setColor('#ff4d4d', this)"></div>
+                <div class="swatch" style="background: #4dabf7;" onclick="setColor('#4dabf7', this)"></div>
+                <div class="swatch" style="background: #51cf66;" onclick="setColor('#51cf66', this)"></div>
+                <div class="swatch" style="background: #fcc419;" onclick="setColor('#fcc419', this)"></div>
+                <div class="swatch" style="background: #cc5de8;" onclick="setColor('#cc5de8', this)"></div>
+                
+                <div class="custom-picker">
+                    <input type="color" id="customColor" onchange="setColor(this.value)">
+                    <span>Kustom</span>
+                </div>
+            </div>
+        </div>
+
+        <canvas id="paintCanvas" width="600" height="450"></canvas>
+    </div>
+
+    <script>
+        /* --- BAGIAN JAVASCRIPT --- */
+        const canvas = document.getElementById('paintCanvas');
+        const ctx = canvas.getContext('2d');
+        let currentColor = '#ff4d4d';
+        let painting = false;
+
+        // Load gambar pertama kali
+        window.onload = () => {
+            loadImage('https://cdn-icons-png.flaticon.com/512/3069/3069172.png');
+            // Tandai warna pertama sebagai aktif
+            document.querySelector('.swatch').classList.add('active');
+        };
+
+        function setColor(color, element) {
+            currentColor = color;
+            // Update UI tombol aktif
+            document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+            if(element) element.classList.add('active');
+        }
+
+        function loadImage(src) {
+            const img = new Image();
+            img.crossOrigin = "anonymous"; 
+            img.src = src;
+            img.onload = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                // Menjaga rasio gambar di tengah canvas
+                const ratio = Math.min(canvas.width / img.width, canvas.height / img.height) * 0.8;
+                const x = (canvas.width - img.width * ratio) / 2;
+                const y = (canvas.height - img.height * ratio) / 2;
+                ctx.drawImage(img, x, y, img.width * ratio, img.height * ratio);
+            };
+        }
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Redraw gambar terakhir (opsional, jika ingin garis luarnya tetap ada)
+        }
+
+        // Fungsi Menggambar
+        function startPosition(e) {
+            painting = true;
+            draw(e);
+        }
+
+        function finishedPosition() {
+            painting = false;
+            ctx.beginPath();
+        }
+
+        function draw(e) {
+            if (!painting) return;
+
+            const rect = canvas.getBoundingClientRect();
+            // Mendukung Mouse dan Touch (Sentuhan Layar)
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            ctx.lineWidth = 15;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = currentColor;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        // Mouse Event
+        canvas.addEventListener('mousedown', startPosition);
+        canvas.addEventListener('mouseup', finishedPosition);
+        canvas.addEventListener('mousemove', draw);
+
+        // Touch Event (Untuk HP/Tablet)
+        canvas.addEventListener('touchstart', startPosition);
+        canvas.addEventListener('touchend', finishedPosition);
+        canvas.addEventListener('touchmove', draw);
+    </script>
+</body>
+</html>
